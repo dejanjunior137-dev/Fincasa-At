@@ -16,21 +16,31 @@ function dueAlerts(){
  }).filter(Boolean).sort((a,b)=>a.days-b.days);
 }
 function updateBell(){const bell=document.getElementById('notification-bell');if(bell)bell.hidden=!(ready&&user);const el=document.getElementById('bell-count');if(el)el.textContent=String(dueAlerts().length)}
+const VAPID_PUBLIC_KEY='BLXdLtp8VHiYWAQO4nYqzDqqTEClkVsRoc7aSOBAhSB6_ODX-9zpU9orPsxDeNnjLFHjbuUJmysVhhpMRaTLsjU';
+function vapidToBytes(value){const padded=value.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(padded+'='.repeat((4-padded.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
 async function enablePush(){
  if(!user||!ready)return alert('Entre na sua conta primeiro.');
- if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return alert('Este navegador não oferece notificações push nesta instalação. No iPhone, adicione o FinCasa à Tela de Início e abra por lá.');
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return alert('Abra o FinCasa pelo ícone adicionado à Tela de Início do iPhone.');
  try{
   const permission=await Notification.requestPermission();
-  if(permission!=='granted')return alert('As notificações não foram autorizadas. Pode alterar a permissão nas definições do aparelho.');
+  if(permission!=='granted')return alert('Permissão não concedida.');
   const reg=await navigator.serviceWorker.register('./fincasa-sw.js');
   await navigator.serviceWorker.ready;
-  alert('Permissão concedida! O envio automático ainda depende da configuração das chaves e do servidor. Nenhum aviso externo está ativo por enquanto.');
- }catch(err){alert('Não foi possível preparar notificações: '+err.message)}
+  let subscription=await reg.pushManager.getSubscription();
+  if(!subscription)subscription=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidToBytes(VAPID_PUBLIC_KEY)});
+  const json=subscription.toJSON();
+  if(!json.endpoint||!json.keys?.p256dh||!json.keys?.auth)throw Error('Inscrição incompleta.');
+  const {error:removeError}=await client.from('fincasa_push_subscriptions').delete().eq('user_id',user.id).eq('endpoint',json.endpoint);
+  if(removeError)throw removeError;
+  const {error}=await client.from('fincasa_push_subscriptions').insert({user_id:user.id,endpoint:json.endpoint,p256dh:json.keys.p256dh,auth_key:json.keys.auth});
+  if(error)throw error;
+  alert('Este iPhone foi registrado para notificações! O envio automático das 9h ainda precisa ser configurado.');
+ }catch(err){alert('Falha ao registrar aparelho: '+(err?.message||String(err)))}
 }
 function alertsPage(){
  const a=dueAlerts();
  return `<section class="panel"><h2>🔔 Avisos de vencimento</h2><div class="actions"><button type="button" onclick="enablePush()">Autorizar notificações neste aparelho</button></div><p class="muted">Avisos de contas pendentes: 5 dias antes, 2 dias antes, no vencimento e enquanto estiverem atrasadas.</p>
- <p class="notice">Os avisos já aparecem dentro do FinCasa. Para recebê-los na tela do celular com o site fechado, ainda é necessário configurar o envio push no servidor e a autorização do aparelho.</p>
+ <p class="notice">Os avisos já aparecem dentro do FinCasa. Autorize este aparelho para registrá-lo no Supabase. O envio automático às 9h ainda não está ativado.</p>
  ${a.length?a.map(({x,label})=>`<div class="alert-item"><strong>${esc(label)}</strong> · ${esc(x.name)}<div>${esc(x.date)} · ${euro(x.actual??x.planned)}</div></div>`).join(''):'<p class="empty">Nenhuma conta nas faixas de aviso neste momento.</p>'}</section>`;
 }
 
