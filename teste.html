@@ -37,10 +37,32 @@ async function enablePush(){
   alert('Este iPhone foi registrado para notificações! O envio automático das 9h ainda precisa ser configurado.');
  }catch(err){alert('Falha ao registrar aparelho: '+(err?.message||String(err)))}
 }
+async function testPushNotification(){
+ if(!user||!ready||!client)return alert('Entre na sua conta antes de testar.');
+ const button=document.getElementById('test-push-button');
+ if(button){button.disabled=true;button.textContent='A enviar teste…';}
+ try{
+  const {data:sessionData,error:sessionError}=await client.auth.getSession();
+  const token=sessionData?.session?.access_token;
+  if(sessionError||!token)throw Error('Sessão expirada. Saia e entre novamente no FinCasa.');
+  const response=await fetch(PROJECT_URL+'/functions/v1/fincasa-push',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':PUBLIC_KEY,'Authorization':'Bearer '+token},
+   body:JSON.stringify({type:'test'})
+  });
+  const raw=await response.text();let result={};
+  try{result=JSON.parse(raw)}catch{result={error:raw.slice(0,250)}}
+  if(!response.ok)throw Error((result.error||result.message||'Erro HTTP '+response.status)+' (HTTP '+response.status+')');
+  if(result.sent>0)alert('Teste enviado para '+result.sent+' aparelho(s)! Verifique as notificações do iPhone.');
+  else if(result.total===0)alert('Nenhum aparelho registrado para esta conta. Toque primeiro em Autorizar notificações neste aparelho.');
+  else alert('Nenhuma notificação enviada. Aparelhos: '+(result.total??'?')+'; falhas: '+(result.failed??'?')+'. Confira as configurações da função.');
+ }catch(err){alert('Não foi possível enviar o teste: '+(err?.message||String(err)))}
+ finally{if(button){button.disabled=false;button.textContent='Enviar notificação de teste';}}
+}
 function alertsPage(){
  const a=dueAlerts();
- return `<section class="panel"><h2>🔔 Avisos de vencimento</h2><div class="actions"><button type="button" onclick="enablePush()">Autorizar notificações neste aparelho</button></div><p class="muted">Avisos de contas pendentes: 5 dias antes, 2 dias antes, no vencimento e enquanto estiverem atrasadas.</p>
- <p class="notice">Os avisos já aparecem dentro do FinCasa. Autorize este aparelho para registrá-lo no Supabase. O envio automático às 9h ainda não está ativado.</p>
+ return `<section class="panel"><h2>🔔 Avisos de vencimento</h2><div class="actions"><button type="button" onclick="enablePush()">Autorizar notificações neste aparelho</button><button type="button" id="test-push-button" class="secondary" onclick="testPushNotification()">Enviar notificação de teste</button></div><p class="muted">Avisos de contas pendentes: 5 dias antes, 2 dias antes, no vencimento e enquanto estiverem atrasadas.</p>
+ <p class="notice">Os avisos já aparecem dentro do FinCasa. Autorize este aparelho para registrá-lo no Supabase. O botão de teste envia uma notificação para os aparelhos registrados na sua conta. O envio automático às 9h ainda não está ativado.</p>
  ${a.length?a.map(({x,label})=>`<div class="alert-item"><strong>${esc(label)}</strong> · ${esc(x.name)}<div>${esc(x.date)} · ${euro(x.actual??x.planned)}</div></div>`).join(''):'<p class="empty">Nenhuma conta nas faixas de aviso neste momento.</p>'}</section>`;
 }
 
