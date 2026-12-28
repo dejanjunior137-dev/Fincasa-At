@@ -34,7 +34,7 @@ async function enablePush(){
   if(removeError)throw removeError;
   const {error}=await client.from('fincasa_push_subscriptions').insert({user_id:user.id,endpoint:json.endpoint,p256dh:json.keys.p256dh,auth_key:json.keys.auth});
   if(error)throw error;
-  alert('Este iPhone foi registrado para notificações! O envio automático das 9h ainda precisa ser configurado.');
+  alert('Este iPhone foi registrado para notificações! O agendamento diário das 9h (horário de Portugal) foi configurado no Supabase.');
  }catch(err){alert('Falha ao registrar aparelho: '+(err?.message||String(err)))}
 }
 async function testPushNotification(){
@@ -62,7 +62,7 @@ async function testPushNotification(){
 function alertsPage(){
  const a=dueAlerts();
  return `<section class="panel"><h2>🔔 Avisos de vencimento</h2><div class="actions"><button type="button" onclick="enablePush()">Autorizar notificações neste aparelho</button><button type="button" id="test-push-button" class="secondary" onclick="testPushNotification()">Enviar notificação de teste</button></div><p class="muted">Avisos de contas pendentes: 5 dias antes, 2 dias antes, no vencimento e enquanto estiverem atrasadas.</p>
- <p class="notice">Os avisos já aparecem dentro do FinCasa. Autorize este aparelho para registrá-lo no Supabase. O botão de teste envia uma notificação para os aparelhos registrados na sua conta. O envio automático às 9h ainda não está ativado.</p>
+ <p class="notice">Os avisos aparecem dentro do FinCasa e podem chegar como notificações no iPhone. O agendamento diário das 9h (horário de Portugal) foi configurado no Supabase; a primeira execução automática ainda precisa ser confirmada. Autorize este aparelho para receber os avisos. O botão de teste envia uma notificação para os aparelhos registrados na sua conta.</p>
  ${a.length?a.map(({x,label})=>`<div class="alert-item"><strong>${esc(label)}</strong> · ${esc(x.name)}<div>${esc(x.date)} · ${euro(x.actual??x.planned)}</div></div>`).join(''):'<p class="empty">Nenhuma conta nas faixas de aviso neste momento.</p>'}</section>`;
 }
 
