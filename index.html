@@ -137,8 +137,33 @@ function printStatement(){
  .summary{display:flex;gap:12px;margin-top:13px}.summary div{flex:1;padding:10px;background:#f2f7fa;border-radius:7px}
  .summary small{display:block;color:#64798b;margin-bottom:5px}.summary b{font-size:13px}
  @media screen{body{max-width:210mm;margin:20px auto;padding:15mm;box-shadow:0 5px 30px #dce3e9}}
- </style><link rel="manifest" href="./fincasa-manifest.webmanifest"></head><body>
- <div class="actions"><button type="button" onclick="window.close(); if(!window.closed) window.location.href='/';">← Voltar ao FinCasa</button><button type="button" onclick="window.print()">Imprimir relatório</button></div><div class="top"><div class="brand"><img src="https://fincasa-at.vercel.app/logo-fincasa.png" alt="Logo FinCasa"><div><strong>FinCasa</strong><small>Seu dinheiro, sua organização</small></div></div><div class="right"><b>Extrato financeiro</b>Relatório para impressão · A4</div></div>
+ </style><script>
+async function imprimirFinCasa(){
+  // No iOS em modo de app instalado, window.print() pode não abrir a impressão.
+  // Compartilhamos uma cópia HTML do relatório para abrir no Safari/Arquivos e imprimir.
+  const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+  if (!standalone) { window.print(); return; }
+  const doc = document.documentElement.cloneNode(true);
+  doc.querySelectorAll('.actions').forEach(el => el.remove());
+  doc.querySelectorAll('script').forEach(el => el.remove());
+  const html = '<!doctype html>\\n' + doc.outerHTML;
+  const file = new File([html], 'FinCasa-Extrato.html', {type:'text/html'});
+  if (navigator.canShare && navigator.canShare({files:[file]}) && navigator.share) {
+    try { await navigator.share({files:[file],title:'FinCasa — Extrato financeiro'}); return; }
+    catch(e) { if(e.name === 'AbortError') return; }
+  }
+  // Alternativa quando a partilha de ficheiros não é suportada.
+  const blob = new Blob([html], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'FinCasa-Extrato.html';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  alert('O relatório foi preparado. Abra o ficheiro no Safari ou em Arquivos e use Partilhar → Imprimir.');
+}
+</script><link rel="manifest" href="./fincasa-manifest.webmanifest"></head><body>
+ <div class="actions"><button type="button" onclick="window.close(); if(!window.closed) window.location.href='/';">← Voltar ao FinCasa</button><button type="button" onclick="imprimirFinCasa()">Imprimir relatório</button></div><div class="top"><div class="brand"><img src="https://fincasa-at.vercel.app/logo-fincasa.png" alt="Logo FinCasa"><div><strong>FinCasa</strong><small>Seu dinheiro, sua organização</small></div></div><div class="right"><b>Extrato financeiro</b>Relatório para impressão · A4</div></div>
  <div class="period"><strong>Período: ${fmtDate(a)} a ${fmtDate(b)}</strong><p>Filtro aplicado: ${labels[f]||'Todos os lançamentos'} · ${rows.length} lançamento(s)</p></div>
  <div class="cards"><div class="card positive"><span>Entradas</span><b>${euro(income)}</b></div><div class="card negative"><span>Saídas</span><b>${euro(expense)}</b></div><div class="card ${income-expense>=0?'positive':'negative'}"><span>Saldo remanescente</span><b>${euro(income-expense)}</b></div></div>
  <h2>Movimentações do período</h2>
