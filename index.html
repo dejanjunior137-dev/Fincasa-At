@@ -164,13 +164,13 @@ function printStatement(){
        });
      }
      estilo=document.createElement('style');
-     estilo.textContent='@media screen{body{width:184mm!important;max-width:184mm!important;margin:0!important;padding:0!important;box-shadow:none!important}.actions{display:none!important}}';
+     estilo.textContent='@media screen{html{width:100%!important}body{width:184mm!important;max-width:184mm!important;min-width:184mm!important;margin:0 auto!important;padding:0!important;box-shadow:none!important}.actions{display:none!important}}';
      document.head.appendChild(estilo);
      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
      const pdf=await html2pdf().set({
        margin:[13,13,13,13],filename:'FinCasa-Extrato.pdf',
        image:{type:'jpeg',quality:0.98},
-       html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:850},
+       html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},
        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
        pagebreak:{mode:['css','legacy']}
      }).from(document.body).outputPdf('blob');
