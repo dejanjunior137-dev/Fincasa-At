@@ -1,1 +1,8 @@
-{"name": "FinCasa Gestão Financeira", "short_name": "FinCasa", "start_url": "./FinCasa.html", "display": "standalone", "background_color": "#102d52", "theme_color": "#102d52", "icons": [{"src": "./logo-fincasa.png", "sizes": "any", "type": "image/png"}]}
+{"name": "FinCasa Gestão Financeira", "short_name": "FinCasa", "start_url": "./FinCasa.html", "display": "standalone", "background_color": "#102d52", "theme_color": "#102d52", "icons": [
+  {
+    "src": "/logo-fincasa.png",
+    "sizes": "512x512",
+    "type": "image/png",
+    "purpose": "any maskable"
+  }
+]
