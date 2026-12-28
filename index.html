@@ -150,44 +150,32 @@ function printStatement(){
  <div class="footer"><span>FinCasa · Relatório gerado em ${new Date().toLocaleString('pt-PT')}</span><span>Valores previstos podem diferir dos realizados.</span></div>
  <script>
  async function imprimirRelatorioIPhone(botao){
-   const standalone = navigator.standalone === true ||
-     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+   const standalone=navigator.standalone===true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
    if(!standalone){window.print();return;}
-   const texto=botao.textContent;
+   const original=botao.textContent;
    botao.disabled=true;botao.textContent='Preparando PDF...';
-   try {
+   let estilo;
+   try{
      if(!window.html2pdf){
        await new Promise((resolve,reject)=>{
-         const s=document.createElement('script');
-         s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
-         s.onload=resolve;s.onerror=reject;document.head.appendChild(s);
+         const script=document.createElement('script');
+         script.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+         script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
        });
      }
-     const area=document.createElement('div');
-     area.style.cssText='background:white;width:190mm;padding:8mm;box-sizing:border-box;';
-     for(const el of document.body.children){
-       if(!el.classList.contains('actions') && el.tagName!=='SCRIPT') area.appendChild(el.cloneNode(true));
-     }
-     const logo=area.querySelector('img');
-     if(logo){
-       try {
-         const resp=await fetch(logo.src);
-         const blob=await resp.blob();
-         logo.src=await new Promise((resolve,reject)=>{
-           const r=new FileReader();r.onload=()=>resolve(r.result);
-           r.onerror=reject;r.readAsDataURL(blob);
-         });
-       }catch(e){}
-     }
+     estilo=document.createElement('style');
+     estilo.textContent='@media screen{body{width:184mm!important;max-width:184mm!important;margin:0!important;padding:0!important;box-shadow:none!important}.actions{display:none!important}}';
+     document.head.appendChild(estilo);
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
      const pdf=await html2pdf().set({
-       margin:0,filename:'FinCasa-Extrato.pdf',
+       margin:[13,13,13,13],filename:'FinCasa-Extrato.pdf',
        image:{type:'jpeg',quality:0.98},
-       html2canvas:{scale:2,useCORS:true,backgroundColor:'#fff'},
+       html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:850},
        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
        pagebreak:{mode:['css','legacy']}
-     }).from(area).outputPdf('blob');
+     }).from(document.body).outputPdf('blob');
      const file=new File([pdf],'FinCasa-Extrato.pdf',{type:'application/pdf'});
-     if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+     if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
        await navigator.share({files:[file],title:'FinCasa - Extrato financeiro'});
      }else{
        const url=URL.createObjectURL(pdf);
@@ -195,10 +183,11 @@ function printStatement(){
        document.body.appendChild(a);a.click();a.remove();
        setTimeout(()=>URL.revokeObjectURL(url),60000);
      }
-   }catch(err){
-     if(err.name!=='AbortError') alert('Não foi possível gerar o PDF. Abra o relatório no Safari para imprimir.');
+   }catch(e){
+     if(e.name!=='AbortError')alert('Não foi possível gerar o PDF. Abra o relatório no Safari para imprimir.');
    }finally{
-     botao.disabled=false;botao.textContent=texto;
+     if(estilo)estilo.remove();
+     botao.disabled=false;botao.textContent=original;
    }
  }
  <\/script>
